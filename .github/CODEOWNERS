@@ -1,0 +1,13 @@
+# General owner is the maintainers team
+*       @SchrodingersGat
+
+# plugins are co-owned
+/src/backend/Kronix/plugin/      @SchrodingersGat @matmair
+/src/backend/Kronix/plugins/     @SchrodingersGat @matmair
+
+# Installer functions
+.pkgr.yml               @matmair
+Procfile                @matmair
+runtime.txt             @matmair
+/contrib/installer      @matmair
+/contrib/packager.io    @matmair

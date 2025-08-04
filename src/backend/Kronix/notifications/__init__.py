@@ -1,0 +1,1 @@
+# Kronix LIMS Notifications App

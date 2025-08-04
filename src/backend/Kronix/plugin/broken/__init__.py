@@ -1,0 +1,1 @@
+# Kronix plugin directory

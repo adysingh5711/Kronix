@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    ports:
+      - 5432/tcp
+    volumes:
+      - ../dev-db/:/var/lib/postgresql/data:z
+    environment:
+      POSTGRES_DB: kronix
+      POSTGRES_USER: KRONIX_user
+      POSTGRES_PASSWORD: KRONIX_password
+
+  redis:
+    image: redis:7.0
+    restart: always
+    ports:
+      - 6379
+
+  kronix:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - ../:/home/kronix:z
+      - /tmp/.X11-unix:/tmp/.X11-unix
+
+    environment:
+      KRONIX_DB_ENGINE: postgresql
+      KRONIX_DB_NAME: kronix
+      KRONIX_DB_HOST: db
+      KRONIX_DB_USER: KRONIX_user
+      KRONIX_DB_PASSWORD: KRONIX_password
+      KRONIX_DEBUG: True
+      KRONIX_CACHE_HOST: redis
+      KRONIX_CACHE_PORT: 6379
+      KRONIX_PLUGINS_ENABLED: True
+      KRONIX_SITE_URL: http://localhost:8000
+      KRONIX_CORS_ORIGIN_ALLOW_ALL: True
+      KRONIX_PY_ENV: /home/Kronix/dev/venv
+      KRONIX_DEVCONTAINER: True
+
+    depends_on:
+      - db

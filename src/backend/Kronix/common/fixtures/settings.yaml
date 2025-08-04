@@ -1,0 +1,13 @@
+# Sample settings objects
+
+- model: common.kronixSetting
+  pk: 1
+  fields:
+    key: KRONIX_INSTANCE
+    value: "My very first Kronix Instance"
+
+- model: common.kronixSetting
+  pk: 2
+  fields:
+    key: KRONIX_COMPANY_NAME
+    value: "ACME Pty Ltd"

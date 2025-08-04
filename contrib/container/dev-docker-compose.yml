@@ -1,0 +1,67 @@
+# Docker compose recipe for Kronix development server
+# - Runs PostgreSQL as the database backend
+# - Uses built-in django webserver
+# - Runs the Kronix background worker process
+# - Serves media and static content directly from Django webserver
+
+# IMPORTANT NOTE:
+# The Kronix development image does not clone source code from git.
+# Instead, it runs from source code on your local machine.
+# The django server will auto-detect any code changes and reload the server.
+
+# If you have cloned the Kronix git repo, and not made any changes to this file,
+# then the default setup in this file should work straight out of the box, without modification
+
+services:
+
+    # Database service
+    # Use PostgreSQL as the database backend
+    # Note: This can be changed to a different backend if required
+    kronix-dev-db:
+        image: postgres:13
+        expose:
+            - 5432/tcp
+        environment:
+            - PGDATA=/var/lib/postgresql/data/pgdb
+            - POSTGRES_USER=pguser
+            - POSTGRES_PASSWORD=pgpassword
+            - POSTGRES_DB=kronix
+        volumes:
+          # Map 'data' volume such that postgres database is stored externally
+          - ./data:/var/lib/postgresql/data:z
+        restart: unless-stopped
+
+    # Kronix web server service
+    # Runs the django built-in webserver application
+    kronix-dev-server:
+        depends_on:
+          - kronix-dev-db
+        build: &build_config
+            context: .
+            dockerfile: contrib/container/Dockerfile
+            target: dev
+        # Cache the built image to be used by the kronix-dev-worker process
+        image: kronix-dev-image
+        ports:
+            # Expose web server on port 8000
+            - 8000:8000
+        volumes:
+            # Mount local source directory to /home/kronix
+            - ./:/home/kronix:z
+        env_file:
+            - contrib/container/docker.dev.env
+        restart: unless-stopped
+
+    # Background worker process handles long-running or periodic tasks
+    kronix-dev-worker:
+        image: kronix-dev-image
+        build: *build_config
+        command: invoke worker
+        depends_on:
+            - kronix-dev-server
+        volumes:
+            # Mount local source directory to /home/kronix
+            - ./:/home/kronix:z
+        env_file:
+            - contrib/container/docker.dev.env
+        restart: unless-stopped

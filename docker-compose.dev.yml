@@ -1,0 +1,114 @@
+# Docker compose file for Kronix LIMS development
+# This is a simplified version for easy setup
+
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:13
+    container_name: kronix-lims-db
+    environment:
+      POSTGRES_DB: kronix
+      POSTGRES_USER: pguser
+      POSTGRES_PASSWORD: pgpassword
+      PGDATA: /var/lib/postgresql/data/pgdb
+    volumes:
+      - KRONIX_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  # Redis for caching and background tasks
+  redis:
+    image: redis:7-alpine
+    container_name: kronix-lims-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  # Kronix Web Server
+  web:
+    build:
+      context: .
+      dockerfile: contrib/container/Dockerfile
+      target: dev
+    container_name: kronix-lims-web
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/home/kronix
+    environment:
+      # Database settings
+      KRONIX_DB_ENGINE: postgresql
+      KRONIX_DB_NAME: kronix
+      KRONIX_DB_HOST: db
+      KRONIX_DB_PORT: 5432
+      KRONIX_DB_USER: pguser
+      KRONIX_DB_PASSWORD: pgpassword
+      
+      # Redis settings
+      KRONIX_CACHE_HOST: redis
+      KRONIX_CACHE_PORT: 6379
+      
+      # Application settings
+      KRONIX_DEBUG: "True"
+      KRONIX_LOG_LEVEL: INFO
+      KRONIX_SITE_URL: http://localhost:8000
+      KRONIX_PLUGINS_ENABLED: "True"
+      KRONIX_AUTO_UPDATE: "True"
+      
+      # Security settings (development only)
+      KRONIX_SECRET_KEY: development-secret-key-change-in-production
+      KRONIX_CORS_ORIGIN_ALLOW_ALL: "True"
+    restart: unless-stopped
+    command: >
+      sh -c "
+        echo 'Waiting for database...' &&
+        python manage.py wait_for_db &&
+        echo 'Running migrations...' &&
+        python manage.py migrate &&
+        echo 'Collecting static files...' &&
+        python manage.py collectstatic --noinput &&
+        echo 'Starting development server...' &&
+        python manage.py runserver 0.0.0.0:8000
+      "
+
+  # Background Worker
+  worker:
+    build:
+      context: .
+      dockerfile: contrib/container/Dockerfile
+      target: dev
+    container_name: kronix-lims-worker
+    depends_on:
+      - db
+      - redis
+      - web
+    volumes:
+      - .:/home/kronix
+    environment:
+      # Database settings
+      KRONIX_DB_ENGINE: postgresql
+      KRONIX_DB_NAME: kronix
+      KRONIX_DB_HOST: db
+      KRONIX_DB_PORT: 5432
+      KRONIX_DB_USER: pguser
+      KRONIX_DB_PASSWORD: pgpassword
+      
+      # Redis settings
+      KRONIX_CACHE_HOST: redis
+      KRONIX_CACHE_PORT: 6379
+      
+      # Application settings
+      KRONIX_DEBUG: "True"
+      KRONIX_LOG_LEVEL: INFO
+      KRONIX_PLUGINS_ENABLED: "True"
+    restart: unless-stopped
+    command: python manage.py qcluster
+
+volumes:
+  KRONIX_data:

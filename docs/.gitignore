@@ -1,0 +1,29 @@
+# Ignore python environment files
+env-inv-doc/
+env/
+
+# Compiled python files
+*.pyd
+*.pyc
+
+# Documentation build files
+_build/
+site/
+
+# Generated API schema files
+docs/api/schema/*.yml
+
+# Temporary cache files
+url_cache.txt
+invoke-commands.txt
+
+# Temp files
+releases.json
+versions.json
+kronix_filters.yml
+kronix_settings.json
+observed_settings.json
+kronix_tags.yml
+
+.vscode/
+generated/
